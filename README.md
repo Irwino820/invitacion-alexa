@@ -56,12 +56,11 @@ invitacion-alexa/
 │  ├─ favicon.svg          # Moño
 │  ├─ apple-touch-icon.png # Ícono para iOS / PWA
 │  ├─ site.webmanifest     # Manifest de la app instalable
-│  ├─ robots.txt           # Rastreo + sitemap
-│  ├─ sitemap.xml          # Mapa del sitio
+│  ├─ robots.txt           # Bloquea el rastreo (invitación privada)
 │  └─ cumple-alexa.ics     # Evento de calendario descargable
 ├─ referencias/
 │  └─ arco-inspiracion.jpeg # Referencia del arco (no se publica)
-└─ vite.config.js          # Inyecta la URL absoluta en HTML, sitemap y robots
+└─ vite.config.js          # Inyecta la URL absoluta de Open Graph / canonical
 ```
 
 ## Fotos
@@ -149,25 +148,30 @@ VITE_SITE_URL=https://tu-dominio.com npm run build
 
 `vite.config.js` también detecta `VERCEL_PROJECT_PRODUCTION_URL` / `VERCEL_URL` en Vercel. Si no hay URL, la build avisa con una advertencia y las meta etiquetas quedan con `%SITE_URL%` sin reemplazar.
 
-## SEO
+## SEO y privacidad
 
-La página está preparada para indexarse y para compartirse:
+La invitación **no se indexa** en buscadores: es una fiesta sorpresa con fotos de una menor y la dirección del evento.
 
-- `title`, `description`, `keywords`, `author` y `lang="es-MX"`.
-- Open Graph y Twitter Card completos (`og:image` 1200×630, `og:url`, alt).
-- `canonical` y `og:url` con la URL absoluta del build.
-- **Datos estructurados JSON-LD** de tipo `Event`: fecha, hora, estado, modalidad, lugar, anfitriones y festejada.
-- `robots.txt` con `Allow` y referencia al sitemap; `sitemap.xml` con la URL final.
+- `<meta name="robots" content="noindex, nofollow, noarchive, noimageindex">`.
+- `public/robots.txt` bloquea todo el sitio con `Disallow: /`.
+- No hay `sitemap.xml`, para no publicar la URL ni invitarla a Google.
+- El repositorio de GitHub también debería quedarse sin enlace público al sitio.
+
+Lo que **sí** se mantiene, porque no depende de los buscadores:
+
+- `title`, `description`, `author` y `lang="es-MX"`.
+- Open Graph y Twitter Card completos (`og:image` 1200×630, alt) para que WhatsApp y las redes muestren una vista previa bonita al compartir el enlace.
 - `manifest` + `apple-touch-icon` para instalar la invitación en el teléfono.
 - `preload` de la foto del hero con `fetchpriority="high"` para el LCP.
+- Los datos estructurados `Event` quedan en el HTML por si algún día decides indexar; hoy ningún buscador los usa.
 
-La URL absoluta se inyecta en `index.html`, `sitemap.xml` y `robots.txt` al compilar (`vite.config.js`). Si prefieres que **no** aparezca en Google, cambia en `index.html`:
+La URL absoluta de `canonical` y `og:url` se inyecta al compilar (`vite.config.js`). Si no defines `VITE_SITE_URL`, esas dos etiquetas conservan `%SITE_URL%`; no afecta la vista previa de WhatsApp, que usa `og:image`, `og:title` y `og:description`.
 
-```html
-<meta name="robots" content="noindex, nofollow" />
-```
+Si en algún momento quieres que la invitación aparezca en Google:
 
-El aviso es importante: el repositorio y el sitio publican fotos de Alexa y la dirección del evento. Si la fiesta debe ser privada, usa `noindex` y comparte solo el enlace.
+1. Cambia el `meta robots` a `index, follow`.
+2. Vacía `public/robots.txt` o cámbialo a `Allow: /`.
+3. Recupera `sitemap.xml` desde el historial de Git y agrega `Sitemap: https://tu-dominio.com/sitemap.xml`.
 
 ## Accesibilidad y detalles
 
