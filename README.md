@@ -75,11 +75,22 @@ La imagen `referencias/arco-inspiracion.jpeg` es la referencia del arco que envi
 
 Para cambiar el encuadre usa `object-position` en `src/styles.css` (`.hero__portrait-img`, `.photo--main img`).
 
+## Pantalla de entrada
+
+Al abrir el sitio aparece el sobre con una barra de progreso (“Preparando la sorpresa”). Mientras tanto se precargan en segundo plano:
+
+- `public/alexa-3.jpeg` y `public/alexa-2.jpeg`;
+- `public/viajando-por-el-mundo.mp3`.
+
+Cuando todo está listo, el texto cambia a **Todo listo** y el botón se habilita con **Abrir la invitación**. Ese clic es también el gesto que permite iniciar la música; la portada se desvanece y entra el hero.
+
+Para ajustar los tiempos, en `src/main.js`: `GATE_MIN_MS` (mínimo en pantalla) y `GATE_MAX_MS` (máximo de espera). Si agregas fotos o recursos nuevos, súmalos al arreglo `gateTasks`.
+
 ## Música
 
 La canción de fondo es **“Viajando por el mundo” de KAROL G & Manu Chao**. El reproductor:
 
-- arranca al abrir el sobre (aprovechando el clic, para que el navegador permita el audio);
+- arranca con el clic de **“Abrir la invitación”** (aprovechando el gesto para que el navegador permita el audio);
 - hace un fundido y se detiene a los **1:04**;
 - tiene un botón flotante **Música** para pausar, reanudar o volver a escucharla desde el inicio;
 - si `public/viajando-por-el-mundo.mp3` no existe, el botón se oculta y la página funciona normal.
@@ -130,5 +141,6 @@ La página lleva `noindex, nofollow` porque es una invitación privada.
 - Respeta `prefers-reduced-motion`: sin animaciones ni parallax.
 - Navegación por teclado, enlace "Saltar al contenido", foco visible en botones y enlaces.
 - La portada es un `<dialog>`; si el navegador no lo soporta, el botón abre la invitación directamente.
+- La portada funciona como pantalla de carga: precarga las dos fotos y la canción, muestra una barra de progreso y solo entonces habilita **Abrir la invitación**. Duración mínima 1.2 s y máxima 5 s (si la red es lenta) para que nadie se quede atorado.
 - Botón para copiar la dirección y toast de confirmación.
 - La música arranca al abrir el sobre y puede pausarse con el botón flotante; se detiene sola a los 1:04.

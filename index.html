@@ -163,7 +163,15 @@
     </svg>
 
     <!-- Pantalla de entrada: sobre con moño -->
-    <dialog class="gate" id="gate" aria-labelledby="gate-title" tabindex="-1" autofocus open>
+    <dialog
+      class="gate is-loading"
+      id="gate"
+      aria-labelledby="gate-title"
+      aria-busy="true"
+      tabindex="-1"
+      autofocus
+      open
+    >
       <div class="gate__glow" aria-hidden="true"></div>
       <div class="gate__frame" aria-hidden="true">
         <span class="hero__corner hero__corner--tl">♡</span>
@@ -199,9 +207,27 @@
           </p>
         </div>
 
+        <div class="gate__load" data-gate-load>
+          <div
+            class="gate__load-track"
+            role="progressbar"
+            aria-label="Cargando la invitación"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="0"
+            data-gate-track
+          >
+            <i data-gate-bar></i>
+          </div>
+          <p class="gate__load-text">
+            <span data-gate-status>Preparando la sorpresa</span>
+            <span data-gate-pct>0%</span>
+          </p>
+        </div>
+
         <div class="gate__actions">
-          <button class="cta gate__btn" type="button" data-gate-open>
-            <span>Abrir la invitación</span>
+          <button class="cta gate__btn" type="button" data-gate-open disabled>
+            <span data-gate-cta>Preparando…</span>
             <svg class="cta__bow" viewBox="0 0 200 160" aria-hidden="true"><use href="#bow" /></svg>
           </button>
           <p class="gate__note">Guarda el secreto · Alexa no sabe nada</p>
@@ -1007,7 +1033,7 @@
       <span class="music__label">Música</span>
     </button>
 
-    <audio id="song" src="/viajando-por-el-mundo.mp3" preload="metadata"></audio>
+    <audio id="song" src="/viajando-por-el-mundo.mp3" preload="auto"></audio>
 
     <script type="module" src="/src/main.js"></script>
   </body>
