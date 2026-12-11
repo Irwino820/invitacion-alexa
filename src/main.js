@@ -145,6 +145,14 @@ document.querySelectorAll('[data-share]').forEach((btn) => {
 const song = document.getElementById('song');
 const musicBtn = document.querySelector('[data-music]');
 const MUSIC_END = 64;
+const MUSIC_REPLAY_DELAY = 3000;
+
+let replayTimer = null;
+const clearReplay = () => {
+  if (!replayTimer) return;
+  window.clearTimeout(replayTimer);
+  replayTimer = null;
+};
 
 function setMusicState(isPlaying) {
   if (!musicBtn) return;
@@ -158,6 +166,8 @@ function setMusicState(isPlaying) {
 
 function startInvitationMusic() {
   if (!song || !musicBtn) return;
+
+  clearReplay();
 
   if (song.currentTime >= MUSIC_END) {
     song.currentTime = 0;
@@ -183,12 +193,21 @@ if (song && musicBtn) {
     }
   };
 
-  const resetMusic = () => {
+  const resetMusic = (replay = false) => {
     clearFade();
+    clearReplay();
     song.pause();
     song.currentTime = 0;
     song.volume = 0.6;
     setMusicState(false);
+
+    /* Al terminar, espera tres segundos y vuelve a empezar. */
+    if (replay) {
+      replayTimer = window.setTimeout(() => {
+        replayTimer = null;
+        startInvitationMusic();
+      }, MUSIC_REPLAY_DELAY);
+    }
   };
 
   const beginFade = () => {
@@ -214,12 +233,13 @@ if (song && musicBtn) {
 
   song.addEventListener('error', () => {
     clearFade();
+    clearReplay();
     musicBtn.hidden = true;
   });
 
   song.addEventListener('timeupdate', () => {
     if (song.currentTime >= MUSIC_END) {
-      resetMusic();
+      resetMusic(true);
       return;
     }
 
@@ -229,7 +249,7 @@ if (song && musicBtn) {
   });
 
   song.addEventListener('ended', () => {
-    resetMusic();
+    resetMusic(true);
   });
 
   musicBtn.addEventListener('click', () => {
@@ -238,6 +258,7 @@ if (song && musicBtn) {
       return;
     }
 
+    clearReplay();
     clearFade();
     song.pause();
     setMusicState(false);

@@ -98,6 +98,7 @@ La canción de fondo es **“Viajando por el mundo” de KAROL G & Manu Chao**. 
 
 - arranca con el clic de **“Abrir la invitación”** (aprovechando el gesto para que el navegador permita el audio);
 - hace un fundido y se detiene a los **1:04**;
+- espera **3 segundos** y vuelve a empezar desde el inicio, en bucle;
 - tiene un botón flotante **Música** para pausar, reanudar o volver a escucharla desde el inicio;
 - si `public/viajando-por-el-mundo.mp3` no existe, el botón se oculta y la página funciona normal.
 
@@ -112,6 +113,8 @@ ffmpeg -i referencias/viajando-por-el-mundo-original.mp3 -t 64 \
 ```
 
 El reproductor recorta igual a los 1:04, así que también puedes reemplazar el archivo por la canción completa.
+
+Mientras corren esos 3 segundos el botón aparece como pausado; si lo presionas, la canción arranca de inmediato. Si la pausas manualmente, se queda en pausa: solo vuelve al presionar el botón.
 
 Para volver a generar la imagen de Open Graph (`public/og.jpg`) con el mismo estilo, abre una tarjeta 1200×630 con las fuentes del proyecto y captúrala con un navegador headless; el archivo actual ya está listo para usarse.
 
@@ -173,4 +176,4 @@ Si en algún momento quieres que la invitación aparezca en Google:
 - El foco se coloca en **Abrir la invitación** al cargar la portada, y el sobre se anuncia con `aria-labelledby`.
 - El scroll del documento se bloquea mientras el sobre está abierto y se libera al entrar.
 - Botón para copiar la dirección y toast de confirmación.
-- La música arranca al abrir el sobre y puede pausarse con el botón flotante; se detiene sola a los 1:04.
+- La música arranca al abrir el sobre y puede pausarse con el botón flotante; al llegar a los 1:04 se detiene, espera 3 segundos y vuelve a empezar.
