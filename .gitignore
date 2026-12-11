@@ -1,0 +1,14 @@
+node_modules
+dist
+dist-ssr
+*.local
+.env
+.env.*
+!.env.example
+.DS_Store
+logs
+*.log
+npm-debug.log*
+
+# Audio original (solo se publica el fragmento de 64 s)
+referencias/*.mp3
