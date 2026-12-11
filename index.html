@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es-MX" class="is-booting">
+<html lang="es-MX">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -113,13 +113,8 @@
 
     <noscript>
       <style>
-        .gate,
-        .loader {
+        .gate {
           display: none !important;
-        }
-
-        html.is-booting {
-          overflow: auto !important;
         }
       </style>
     </noscript>
@@ -229,89 +224,6 @@
       </defs>
     </svg>
 
-    <!-- Pantalla de carga: primera impresión de la invitación -->
-    <div class="loader" id="loader" data-loader aria-busy="true">
-      <span class="loader__frame" aria-hidden="true"></span>
-      <span class="loader__corner loader__corner--tl" aria-hidden="true">♡</span>
-      <span class="loader__corner loader__corner--tr" aria-hidden="true">♡</span>
-      <span class="loader__corner loader__corner--bl" aria-hidden="true">♡</span>
-      <span class="loader__corner loader__corner--br" aria-hidden="true">♡</span>
-
-      <p class="loader__eyebrow">
-        <span class="eyebrow__rule" aria-hidden="true"></span>
-        <span>Reservado · 02 · 01 · 2027</span>
-        <span class="eyebrow__rule" aria-hidden="true"></span>
-      </p>
-
-      <div class="loader__center">
-        <div class="loader__stage" aria-hidden="true">
-          <span class="loader__halo"></span>
-          <span class="loader__spark loader__spark--a"></span>
-          <span class="loader__spark loader__spark--b"></span>
-          <span class="loader__spark loader__spark--c"></span>
-          <span class="loader__spark loader__spark--d"></span>
-          <span class="loader__spark loader__spark--e"></span>
-
-          <svg class="loader__flower loader__flower--a" viewBox="0 0 100 100" focusable="false">
-            <use href="#flower" />
-          </svg>
-          <svg class="loader__flower loader__flower--b" viewBox="0 0 100 100" focusable="false">
-            <use href="#flower" />
-          </svg>
-          <svg class="loader__flower loader__flower--c" viewBox="0 0 100 100" focusable="false">
-            <use href="#flower" />
-          </svg>
-
-          <svg class="loader__orbit" viewBox="0 0 260 260" focusable="false">
-            <defs>
-              <path
-                id="loaderOrbitPath"
-                d="M130,130 m-104,0 a104,104 0 1,1 208,0 a104,104 0 1,1 -208,0"
-              />
-            </defs>
-            <text>
-              <textPath href="#loaderOrbitPath" startOffset="0">
-                ALEXA GISELLE · MIS ONCE AÑOS · 02 ENERO 2027 · RINCÓN DE ROMOS ·
-              </textPath>
-            </text>
-          </svg>
-
-          <div class="loader__seal">
-            <svg class="loader__bow" viewBox="0 0 200 160" focusable="false">
-              <use href="#bow" />
-            </svg>
-            <span class="loader__mono">A</span>
-            <span class="loader__xi">XI</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="loader__copy">
-        <p class="loader__script">Shhh… es sorpresa</p>
-
-        <div
-          class="loader__meter"
-          role="progressbar"
-          aria-label="Cargando la invitación"
-          aria-valuemin="0"
-          aria-valuemax="100"
-          aria-valuenow="0"
-          data-loader-track
-        >
-          <i data-loader-bar></i>
-          <span class="loader__tip" data-loader-tip aria-hidden="true"></span>
-          <span class="loader__glint" aria-hidden="true"></span>
-        </div>
-
-        <p class="loader__status">
-          <span data-loader-label>Preparando la sorpresa</span>
-          <b data-loader-pct>0%</b>
-        </p>
-      </div>
-
-      <p class="visually-hidden" aria-live="polite" data-loader-live></p>
-    </div>
-
     <!-- Pantalla de entrada: sobre con moño -->
     <dialog class="gate" id="gate" aria-labelledby="gate-title" tabindex="-1" autofocus open>
       <div class="gate__glow" aria-hidden="true"></div>
@@ -350,7 +262,7 @@
         </div>
 
         <div class="gate__actions">
-          <button class="cta gate__btn" type="button" data-gate-open disabled>
+          <button class="cta gate__btn" type="button" data-gate-open>
             <span data-gate-cta>Abrir la invitación</span>
             <svg class="cta__bow" viewBox="0 0 200 160" aria-hidden="true"><use href="#bow" /></svg>
           </button>
@@ -925,6 +837,15 @@
                   <span>XI</span>
                   <svg viewBox="0 0 200 160"><use href="#bow" /></svg>
                 </span>
+                <img
+                  src="/alexa-4.jpeg"
+                  alt="Alexa Giselle con blusa blanca y pantalón rosa, posando dentro de un marco de globos con la palabra Barbie"
+                  width="954"
+                  height="1590"
+                  loading="lazy"
+                  decoding="async"
+                  onerror="this.remove()"
+                />
               </div>
               <figcaption>La dueña de la tarde</figcaption>
             </figure>
@@ -1161,22 +1082,18 @@
     <audio id="song" src="/viajando-por-el-mundo.mp3" preload="metadata"></audio>
 
     <script>
-      /* Red de seguridad: si el JavaScript principal falla, la página nunca queda atrapada
-         detrás de la pantalla de carga. */
+      /* Si el JS principal no carga, "Abrir la invitación" igual muestra el contenido. */
       (function () {
-        window.setTimeout(function () {
-          if (window.__alexaReady) return;
+        var open = document.querySelector('[data-gate-open]');
+        if (!open) return;
 
-          /* El JS principal no llegó a arrancar: se retira la carga y el sobre
-             para que la invitación nunca quede inaccesible. */
-          var loader = document.getElementById('loader');
-          if (loader) loader.remove();
+        open.addEventListener('click', function () {
+          if (window.__alexaReady) return;
 
           var gate = document.getElementById('gate');
           if (gate) gate.remove();
-
-          document.documentElement.classList.remove('is-booting');
-        }, 9000);
+          document.documentElement.classList.remove('gate-locked');
+        });
       })();
     </script>
 

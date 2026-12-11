@@ -51,6 +51,7 @@ invitacion-alexa/
 ├─ public/
 │  ├─ alexa-3.jpeg         # Retrato del hero (dentro del arco de globos)
 │  ├─ alexa-2.jpeg         # Foto principal de "La festejada" (selfie frente al espejo)
+│  ├─ alexa-4.jpeg         # Polaroid de "La festejada" (marco de globos Barbie)
 │  ├─ viajando-por-el-mundo.mp3 # Canción de fondo (fragmento de 1:04)
 │  ├─ og.jpg               # Imagen para WhatsApp / redes (1200×630)
 │  ├─ favicon.svg          # Moño
@@ -71,34 +72,25 @@ Las fotos reales están en `public/`:
 | --- | --- | --- |
 | `alexa-3.jpeg` | Retrato del hero, dentro del arco de globos | Vertical, rostro en el tercio superior |
 | `alexa-2.jpeg` | Foto principal de la sección "La festejada" | Vertical, cuerpo completo |
+| `alexa-4.jpeg` | Polaroid de "La festejada" | Vertical, cuerpo completo dentro del marco de globos |
 
-La **polaroid** que se superpone en "La festejada" es una tarjeta diseñada con el monograma **XI** y un moño, no una foto. Si quieres poner ahí una tercera foto, agrega el `<img>` dentro de `.photo--small .photo__frame` (el respaldo se oculta solo al cargar la imagen) y ajusta `object-position` en `src/styles.css`.
+La **polaroid** de "La festejada" muestra `alexa-4.jpeg` y conserva el respaldo con el monograma **XI** por si la imagen no carga. Su encuadre se ajusta con `.photo--small img` en `src/styles.css` (`object-position: center 100%` y un `scale(1.2)` para centrar a Alexa y recortar el borde del marco).
 
 La imagen `referencias/arco-inspiracion.jpeg` es la referencia del arco que enviaste. No se muestra en la página porque el letrero del arco dice “Happy Birthday Tasha”, de otra celebración; queda guardada como inspiración y no se copia a `dist/`.
 
 Para cambiar el encuadre usa `object-position` en `src/styles.css` (`.hero__portrait-img`, `.photo--main img`).
 
-## Pantalla de carga
+## Portada (sobre)
 
-Antes del sobre aparece una pantalla de carga a pantalla completa: medallón con el monograma **A**, anillo de texto giratorio (“Alexa Giselle · Mis once años · 02 enero 2027 · Rincón de Romos”), flores flotantes, destellos dorados y una barra de progreso con porcentaje. Al terminar, un iris circular abre el sobre.
-
-La pantalla es real, no un temporizador:
-
-- espera las tipografías (`document.fonts.ready`);
-- precarga y decodifica `alexa-3.jpeg` y `alexa-2.jpeg`;
-- espera los metadatos de `viajando-por-el-mundo.mp3` (sin descargarla completa).
-
-Duración mínima **1.5 s**, máxima **4.4 s** (si la red es lenta, cierra de todos modos). Los textos del progreso son: “Preparando la sorpresa” → “Colgando los globos” → “Atando los moños” → “Guardando el secreto” → “Todo listo”.
+La invitación abre directamente en el sobre, sin pantalla de carga: el `<dialog class="gate">` ya viene abierto en el HTML y el botón **Abrir la invitación** está disponible al instante.
 
 Detalles de implementación:
 
-- Vive dentro del `<dialog>` de la portada para quedar en la capa superior (`top layer`) y cubrir también la tarjeta del sobre.
-- Bloquea el scroll con `html.is-booting` y lo libera al terminar.
-- Con `prefers-reduced-motion` no hay iris ni partículas: solo un fundido corto.
-- Si `main.js` fallara, un script de respaldo retira la pantalla y habilita el botón a los 9 s; sin JavaScript, el `<noscript>` la oculta.
-- Si alguien entra antes de tiempo (teclado), `enterInvitation()` retira la pantalla sin dejar la página bloqueada.
-
-Para ajustar tiempos, en `src/main.js`: `MIN_MS` y `MAX_MS`. Los recursos que se esperan están en `withTimeout(...)`; el peso de cada tarea está en `weights`.
+- Mientras el JavaScript termina de cargar, la portada se muestra como capa fija a pantalla completa (`.gate:not(:modal)`), con el mismo velo y desenfoque del modal. Así nunca se ve la invitación de fondo antes de tiempo.
+- Al abrir, `showModal()` la pasa a la capa superior y se bloquea el scroll con `html.gate-locked`; al entrar se libera.
+- `Escape` está deshabilitado para que nadie cierre la portada por accidente.
+- Si `main.js` no carga, el botón igual retira la portada y muestra la invitación (script de respaldo); sin JavaScript, el `<noscript>` oculta el sobre.
+- El foco se coloca en **Abrir la invitación** y la música arranca con ese clic (gesto necesario para que el navegador permita el audio).
 
 ## Música
 
@@ -178,7 +170,7 @@ Si en algún momento quieres que la invitación aparezca en Google:
 - Respeta `prefers-reduced-motion`: sin animaciones ni parallax.
 - Navegación por teclado, enlace "Saltar al contenido", foco visible en botones y enlaces.
 - La portada es un `<dialog>`; si el navegador no lo soporta, el botón abre la invitación directamente.
-- La pantalla de carga anuncia el avance con `role="progressbar"`, `aria-valuenow` y una región `aria-live` que solo cambia cuando cambia el mensaje.
-- El botón **Abrir la invitación** permanece deshabilitado hasta que la carga termina, y el foco se coloca ahí al revelar el sobre.
+- El foco se coloca en **Abrir la invitación** al cargar la portada, y el sobre se anuncia con `aria-labelledby`.
+- El scroll del documento se bloquea mientras el sobre está abierto y se libera al entrar.
 - Botón para copiar la dirección y toast de confirmación.
 - La música arranca al abrir el sobre y puede pausarse con el botón flotante; se detiene sola a los 1:04.
