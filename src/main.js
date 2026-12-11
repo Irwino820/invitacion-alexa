@@ -516,134 +516,14 @@ if (gate && gateOpenBtns?.length) {
 
   gate.addEventListener('cancel', (event) => event.preventDefault());
 
-  /* Carga previa: fotos y audio antes de habilitar la entrada */
-  const gateBtn = gate.querySelector('.gate__btn');
-  const gateStatus = gate.querySelector('[data-gate-status]');
-  const gatePct = gate.querySelector('[data-gate-pct]');
-  const gateBar = gate.querySelector('[data-gate-bar]');
-  const gateTrack = gate.querySelector('[data-gate-track]');
-  const gateCta = gate.querySelector('[data-gate-cta]');
-
-  const GATE_MIN_MS = 1200;
-  const GATE_MAX_MS = 5000;
-  const gateStartedAt = performance.now();
-  let gateAssetsDone = false;
-  let gateMinElapsed = false;
-  let gateReady = false;
-  let gateTaskRatio = 0.04;
-  let gateShownRatio = 0;
-  let gateFrame = 0;
-
-  const paintGateProgress = (value) => {
-    const ratio = Math.min(Math.max(value, 0), 1);
-    gateShownRatio = ratio;
-    const pct = Math.round(ratio * 100);
-    if (gateBar) gateBar.style.transform = `scaleX(${ratio.toFixed(4)})`;
-    if (gatePct) gatePct.textContent = `${pct}%`;
-    if (gateTrack) gateTrack.setAttribute('aria-valuenow', String(pct));
-  };
-
-  /* La barra avanza con el tiempo y se frena si falta cargar algo */
-  const tickGateProgress = () => {
-    const timeRatio = Math.min((performance.now() - gateStartedAt) / 1000, 1) * 0.94;
-    const target = Math.min(gateTaskRatio, timeRatio);
-
-    if (target > gateShownRatio) paintGateProgress(target);
-    if (!gateReady) gateFrame = window.requestAnimationFrame(tickGateProgress);
-  };
-
-  tickGateProgress();
-
-  const revealGate = () => {
-    if (gateReady || !gateAssetsDone || !gateMinElapsed || !gate.isConnected) return;
-    gateReady = true;
-
-    gateTaskRatio = 1;
-    paintGateProgress(1);
-    if (gateFrame) window.cancelAnimationFrame(gateFrame);
-    gate.classList.remove('is-loading');
-    gate.classList.add('is-ready');
-    gate.removeAttribute('aria-busy');
-
-    if (gateStatus) gateStatus.textContent = 'Todo listo';
-    if (gatePct) gatePct.textContent = '';
-    if (gateCta) gateCta.textContent = 'Abrir la invitación';
-
-    if (gateBtn) {
-      gateBtn.disabled = false;
-      gateBtn.focus({ preventScroll: true });
-    }
-  };
-
-  const preloadImage = (src) =>
-    new Promise((resolve) => {
-      const img = new Image();
-      const done = () => resolve();
-
-      img.addEventListener('load', () => {
-        if (typeof img.decode === 'function') img.decode().then(done, done);
-        else done();
-      });
-      img.addEventListener('error', done);
-      img.src = src;
-    });
-
-  const preloadAudio = () =>
-    new Promise((resolve) => {
-      if (!song || song.error || song.readyState >= 3) {
-        resolve();
-        return;
-      }
-
-      let timer = null;
-      const done = () => {
-        song.removeEventListener('canplaythrough', done);
-        song.removeEventListener('error', done);
-        window.clearTimeout(timer);
-        resolve();
-      };
-
-      timer = window.setTimeout(done, 1800);
-      song.addEventListener('canplaythrough', done);
-      song.addEventListener('error', done);
-    });
-
-  const gateTasks = [
-    preloadImage('/alexa-3.jpeg'),
-    preloadImage('/alexa-2.jpeg'),
-    preloadAudio(),
-  ];
-
-  let gateTasksDone = 0;
-  gateTasks.forEach((task) =>
-    task.then(() => {
-      gateTasksDone += 1;
-      gateTaskRatio = 0.04 + (gateTasksDone / gateTasks.length) * 0.9;
-    }),
-  );
-
-  window.setTimeout(() => {
-    gateMinElapsed = true;
-    revealGate();
-  }, GATE_MIN_MS);
-
-  Promise.all(gateTasks).then(() => {
-    gateAssetsDone = true;
-    gateTaskRatio = 0.94;
-    revealGate();
-  });
-
-  window.setTimeout(() => {
-    gateAssetsDone = true;
-    gateMinElapsed = true;
-    gateTaskRatio = 0.94;
-    revealGate();
-  }, GATE_MAX_MS);
-
   let entered = false;
   const enterInvitation = () => {
     if (entered) return;
     entered = true;
+
+    /* Si alguien logra entrar antes de que termine la carga, se retira sin romper nada. */
+    document.querySelector('[data-loader]')?.remove();
+    document.documentElement.classList.remove('is-booting');
 
     startInvitationMusic();
     window.scrollTo(0, 0);
@@ -674,3 +554,190 @@ if (gate && gateOpenBtns?.length) {
     gate.classList.remove('gate');
   }
 }
+
+/* ---------- Pantalla de carga ---------- */
+
+const loader = document.getElementById('loader');
+const gateButton = gate?.querySelector('.gate__btn');
+const loaderBar = loader?.querySelector('[data-loader-bar]');
+const loaderTrack = loader?.querySelector('[data-loader-track]');
+const loaderPct = loader?.querySelector('[data-loader-pct]');
+const loaderTip = loader?.querySelector('[data-loader-tip]');
+const loaderLabel = loader?.querySelector('[data-loader-label]');
+const loaderLive = loader?.querySelector('[data-loader-live]');
+
+if (loader) {
+  /* La portada es un <dialog> (top layer): la pantalla de carga debe vivir dentro
+     para quedar por encima de la tarjeta. En vista previa no hay sobre. */
+  if (isPreview || !gate) {
+    document.body.append(loader);
+    if (gateButton) gateButton.disabled = false;
+  } else {
+    gate.append(loader);
+  }
+
+
+  const MIN_MS = prefersReducedMotion ? 450 : 1500;
+  const MAX_MS = prefersReducedMotion ? 1200 : 4400;
+  const startedAt = performance.now();
+
+  let target = 0.04;
+  let shown = 0;
+  let finished = false;
+  let frame = 0;
+  let lastPct = -1;
+  let lastLabel = '';
+
+  const LABELS = [
+    [0, 'Preparando la sorpresa'],
+    [0.3, 'Colgando los globos'],
+    [0.57, 'Atando los moños'],
+    [0.79, 'Guardando el secreto'],
+    [0.999, 'Todo listo'],
+  ];
+
+  const paint = () => {
+    if (loaderBar) loaderBar.style.transform = `scaleX(${shown.toFixed(4)})`;
+    if (loaderTip) loaderTip.style.left = `${(shown * 100).toFixed(2)}%`;
+
+    const pct = Math.round(shown * 100);
+
+    if (pct !== lastPct) {
+      lastPct = pct;
+      if (loaderPct) loaderPct.textContent = `${pct}%`;
+      if (loaderTrack) loaderTrack.setAttribute('aria-valuenow', String(pct));
+    }
+
+    const label = LABELS.reduce((acc, [limit, text]) => (shown >= limit ? text : acc), LABELS[0][1]);
+
+    if (label !== lastLabel) {
+      lastLabel = label;
+      if (loaderLabel) loaderLabel.textContent = label;
+      if (loaderLive) loaderLive.textContent = label;
+    }
+  };
+
+  const loop = () => {
+    frame = 0;
+    const elapsed = performance.now() - startedAt;
+
+    /* El avance nunca supera lo que ya se cargó ni el tiempo mínimo de la animación. */
+    const byTime = Math.min(1, elapsed / MIN_MS);
+    const ceiling = Math.min(target, 0.04 + byTime * 0.96);
+    shown += (ceiling - shown) * 0.14;
+
+    if (target >= 1 && shown > 0.995) {
+      shown = 1;
+      paint();
+      finish();
+      return;
+    }
+
+    paint();
+    if (!finished) frame = window.requestAnimationFrame(loop);
+  };
+
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+
+    if (frame) window.cancelAnimationFrame(frame);
+    if (gateButton) gateButton.disabled = false;
+    loader.classList.add('is-done');
+    loader.setAttribute('aria-busy', 'false');
+    if (loaderPct) loaderPct.textContent = '100%';
+    if (loaderTrack) loaderTrack.setAttribute('aria-valuenow', '100');
+
+    const after = () => {
+      loader.remove();
+      document.documentElement.classList.remove('is-booting');
+      measureScrollMax();
+      updateScrollProgress();
+      ScrollTrigger.refresh();
+      gateButton?.focus({ preventScroll: true });
+    };
+
+    if (prefersReducedMotion) {
+      gsap.to(loader, { opacity: 0, duration: 0.28, ease: 'power1.out', onComplete: after });
+      return;
+    }
+
+    loader.style.clipPath = 'circle(150% at 50% 45%)';
+
+    gsap
+      .timeline({ defaults: { ease: 'power3.inOut' }, onComplete: after })
+      .to('.loader__copy', { y: -16, opacity: 0, duration: 0.42, ease: 'power2.in' }, 0)
+      .to('.loader__stage', { scale: 1.07, opacity: 0, duration: 0.55, ease: 'power2.in' }, 0.12)
+      .to(loader, { clipPath: 'circle(0% at 50% 45%)', duration: 0.95 }, 0.32);
+
+    window.setTimeout(() => document.documentElement.classList.remove('is-booting'), 900);
+  };
+
+  /* Tareas reales: tipografías, las dos fotos y los metadatos del audio. */
+  const weights = [0.28, 0.32, 0.28, 0.12];
+  let doneWeight = 0;
+
+  const settle = (index) => {
+    doneWeight += weights[index];
+    target = Math.min(0.04 + doneWeight, 1);
+  };
+
+  const withTimeout = (promise, ms, index) =>
+    Promise.race([
+      promise,
+      new Promise((resolve) => window.setTimeout(resolve, ms)),
+    ]).then(() => settle(index));
+
+  const preloadImage = (src) =>
+    new Promise((resolve) => {
+      const img = new Image();
+      const done = () => resolve();
+
+      img.addEventListener('load', () => {
+        if (typeof img.decode === 'function') img.decode().then(done, done);
+        else done();
+      });
+      img.addEventListener('error', done);
+      img.src = src;
+    });
+
+  const audioReady = new Promise((resolve) => {
+    if (!song || song.error || song.readyState >= 1) {
+      resolve();
+      return;
+    }
+
+    const done = () => {
+      song.removeEventListener('loadedmetadata', done);
+      song.removeEventListener('error', done);
+      resolve();
+    };
+
+    song.addEventListener('loadedmetadata', done);
+    song.addEventListener('error', done);
+  });
+
+  const fontsReady = document.fonts?.ready ?? Promise.resolve();
+
+  withTimeout(
+    Promise.resolve(fontsReady).then(() => true),
+    2600,
+    0,
+  );
+  withTimeout(preloadImage('/alexa-3.jpeg'), 3200, 1);
+  withTimeout(preloadImage('/alexa-2.jpeg'), 3200, 2);
+  withTimeout(audioReady, 2000, 3);
+
+  /* Reserva: si algo no responde, se cierra con lo que haya. */
+  window.setTimeout(() => {
+    target = 1;
+  }, MAX_MS);
+
+  paint();
+  frame = window.requestAnimationFrame(loop);
+
+  /* Si el usuario pide movimiento reducido, no hay animación de salida larga. */
+  if (prefersReducedMotion && loaderPct) loaderPct.textContent = '0%';
+}
+
+window.__alexaReady = true;

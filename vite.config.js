@@ -1,3 +1,5 @@
+import fs from 'node:fs'
+import path from 'node:path'
 import { defineConfig, loadEnv } from 'vite'
 
 // https://vite.dev/config/
@@ -27,6 +29,16 @@ export default defineConfig(({ mode }) => {
         transformIndexHtml(html) {
           // Las URLs absolutas son obligatorias para los rastreadores de WhatsApp / Open Graph.
           return html.replaceAll('%SITE_URL%', siteUrl)
+        },
+        // sitemap.xml y robots.txt viven en public/ y se copian tal cual: se reescriben al final.
+        closeBundle() {
+          for (const file of ['sitemap.xml', 'robots.txt']) {
+            const target = path.resolve('dist', file)
+            if (!fs.existsSync(target)) continue
+
+            const content = fs.readFileSync(target, 'utf8')
+            fs.writeFileSync(target, content.replaceAll('%SITE_URL%', siteUrl))
+          }
         },
       },
     ],

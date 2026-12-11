@@ -51,13 +51,17 @@ invitacion-alexa/
 ├─ public/
 │  ├─ alexa-3.jpeg         # Retrato del hero (dentro del arco de globos)
 │  ├─ alexa-2.jpeg         # Foto principal de "La festejada" (selfie frente al espejo)
-│  ├─ viajando-por-el-mundo.mp3 # Canción de fondo (agregar; ver Música)
+│  ├─ viajando-por-el-mundo.mp3 # Canción de fondo (fragmento de 1:04)
 │  ├─ og.jpg               # Imagen para WhatsApp / redes (1200×630)
 │  ├─ favicon.svg          # Moño
+│  ├─ apple-touch-icon.png # Ícono para iOS / PWA
+│  ├─ site.webmanifest     # Manifest de la app instalable
+│  ├─ robots.txt           # Rastreo + sitemap
+│  ├─ sitemap.xml          # Mapa del sitio
 │  └─ cumple-alexa.ics     # Evento de calendario descargable
 ├─ referencias/
 │  └─ arco-inspiracion.jpeg # Referencia del arco (no se publica)
-└─ vite.config.js          # Inyecta la URL absoluta del sitio en las meta etiquetas
+└─ vite.config.js          # Inyecta la URL absoluta en HTML, sitemap y robots
 ```
 
 ## Fotos
@@ -75,16 +79,27 @@ La imagen `referencias/arco-inspiracion.jpeg` es la referencia del arco que envi
 
 Para cambiar el encuadre usa `object-position` en `src/styles.css` (`.hero__portrait-img`, `.photo--main img`).
 
-## Pantalla de entrada
+## Pantalla de carga
 
-Al abrir el sitio aparece el sobre con una barra de progreso (“Preparando la sorpresa”). Mientras tanto se precargan en segundo plano:
+Antes del sobre aparece una pantalla de carga a pantalla completa: medallón con el monograma **A**, anillo de texto giratorio (“Alexa Giselle · Mis once años · 02 enero 2027 · Rincón de Romos”), flores flotantes, destellos dorados y una barra de progreso con porcentaje. Al terminar, un iris circular abre el sobre.
 
-- `public/alexa-3.jpeg` y `public/alexa-2.jpeg`;
-- `public/viajando-por-el-mundo.mp3`.
+La pantalla es real, no un temporizador:
 
-Cuando todo está listo, el texto cambia a **Todo listo** y el botón se habilita con **Abrir la invitación**. Ese clic es también el gesto que permite iniciar la música; la portada se desvanece y entra el hero.
+- espera las tipografías (`document.fonts.ready`);
+- precarga y decodifica `alexa-3.jpeg` y `alexa-2.jpeg`;
+- espera los metadatos de `viajando-por-el-mundo.mp3` (sin descargarla completa).
 
-Para ajustar los tiempos, en `src/main.js`: `GATE_MIN_MS` (mínimo en pantalla) y `GATE_MAX_MS` (máximo de espera). Si agregas fotos o recursos nuevos, súmalos al arreglo `gateTasks`.
+Duración mínima **1.5 s**, máxima **4.4 s** (si la red es lenta, cierra de todos modos). Los textos del progreso son: “Preparando la sorpresa” → “Colgando los globos” → “Atando los moños” → “Guardando el secreto” → “Todo listo”.
+
+Detalles de implementación:
+
+- Vive dentro del `<dialog>` de la portada para quedar en la capa superior (`top layer`) y cubrir también la tarjeta del sobre.
+- Bloquea el scroll con `html.is-booting` y lo libera al terminar.
+- Con `prefers-reduced-motion` no hay iris ni partículas: solo un fundido corto.
+- Si `main.js` fallara, un script de respaldo retira la pantalla y habilita el botón a los 9 s; sin JavaScript, el `<noscript>` la oculta.
+- Si alguien entra antes de tiempo (teclado), `enterInvitation()` retira la pantalla sin dejar la página bloqueada.
+
+Para ajustar tiempos, en `src/main.js`: `MIN_MS` y `MAX_MS`. Los recursos que se esperan están en `withTimeout(...)`; el peso de cada tarea está en `weights`.
 
 ## Música
 
@@ -134,13 +149,32 @@ VITE_SITE_URL=https://tu-dominio.com npm run build
 
 `vite.config.js` también detecta `VERCEL_PROJECT_PRODUCTION_URL` / `VERCEL_URL` en Vercel. Si no hay URL, la build avisa con una advertencia y las meta etiquetas quedan con `%SITE_URL%` sin reemplazar.
 
-La página lleva `noindex, nofollow` porque es una invitación privada.
+## SEO
+
+La página está preparada para indexarse y para compartirse:
+
+- `title`, `description`, `keywords`, `author` y `lang="es-MX"`.
+- Open Graph y Twitter Card completos (`og:image` 1200×630, `og:url`, alt).
+- `canonical` y `og:url` con la URL absoluta del build.
+- **Datos estructurados JSON-LD** de tipo `Event`: fecha, hora, estado, modalidad, lugar, anfitriones y festejada.
+- `robots.txt` con `Allow` y referencia al sitemap; `sitemap.xml` con la URL final.
+- `manifest` + `apple-touch-icon` para instalar la invitación en el teléfono.
+- `preload` de la foto del hero con `fetchpriority="high"` para el LCP.
+
+La URL absoluta se inyecta en `index.html`, `sitemap.xml` y `robots.txt` al compilar (`vite.config.js`). Si prefieres que **no** aparezca en Google, cambia en `index.html`:
+
+```html
+<meta name="robots" content="noindex, nofollow" />
+```
+
+El aviso es importante: el repositorio y el sitio publican fotos de Alexa y la dirección del evento. Si la fiesta debe ser privada, usa `noindex` y comparte solo el enlace.
 
 ## Accesibilidad y detalles
 
 - Respeta `prefers-reduced-motion`: sin animaciones ni parallax.
 - Navegación por teclado, enlace "Saltar al contenido", foco visible en botones y enlaces.
 - La portada es un `<dialog>`; si el navegador no lo soporta, el botón abre la invitación directamente.
-- La portada funciona como pantalla de carga: precarga las dos fotos y la canción, muestra una barra de progreso y solo entonces habilita **Abrir la invitación**. Duración mínima 1.2 s y máxima 5 s (si la red es lenta) para que nadie se quede atorado.
+- La pantalla de carga anuncia el avance con `role="progressbar"`, `aria-valuenow` y una región `aria-live` que solo cambia cuando cambia el mensaje.
+- El botón **Abrir la invitación** permanece deshabilitado hasta que la carga termina, y el foco se coloca ahí al revelar el sobre.
 - Botón para copiar la dirección y toast de confirmación.
 - La música arranca al abrir el sobre y puede pausarse con el botón flotante; se detiene sola a los 1:04.

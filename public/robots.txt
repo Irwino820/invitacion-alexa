@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /?preview
+Disallow: /?preview&static
+
+Sitemap: %SITE_URL%/sitemap.xml

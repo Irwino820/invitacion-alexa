@@ -1,0 +1,26 @@
+{
+  "name": "Alexa Giselle · Mis 11",
+  "short_name": "Alexa XI",
+  "description": "Invitación a la fiesta sorpresa de los 11 años de Alexa Giselle.",
+  "lang": "es-MX",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fdf7f3",
+  "theme_color": "#fbeeeb",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}
